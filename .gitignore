@@ -1,0 +1,23 @@
+#target/
+#.idea/
+*.iml
+*.log
+
+# Environment variables
+.env
+.env.*
+
+# Java
+target/
+*.class
+
+# Node
+node_modules/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

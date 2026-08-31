@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>QUIZKO</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css"
+          integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+    <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js"
+            integrity="sha384-q8i/X+965DzO0rT7abK41JStQIAqVgRVzpbzo5smXKp4YfRvH+8abtTE1Pi6jizo"
+            crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js"
+            integrity="sha384-UO2eT0CpHqdSJQ6hJty5KVphtPhzWj9WO1clHTMGa3JDZwrnQq4sF86dIHNDz0W1"
+            crossorigin="anonymous"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"
+            integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM"
+            crossorigin="anonymous"></script>
+    <script src="https://kit.fontawesome.com/e59232f0a1.js" crossorigin="anonymous"></script>
+    <style>
+        html {
+            filter: grayscale(100%);
+            -webkit-filter: grayscale(100%);
+        }
+    </style>
+</head>
+<body>
+
+<header th:replace="fragments/header"></header>
+
+<section>
+<div xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+    <section class="jumbotron text-center">
+        <div class="container">
+            <h1 class="jumbotron-heading">QUIZKO</h1>
+            <h3 class="jumbotron-heading">All quizzes</h3>
+        </div>
+    </section>
+
+    <div class="container mt-4">
+        <form th:action="@{/quizzes}" th:method="GET">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3 form-group">
+                    <label for="titleSearch" class="form-label">Search by title</label>
+                    <input type="text" th:value="${title}" class="form-control" id="titleSearch"
+                           placeholder="Enter quiz title" name="title">
+                </div>
+
+                <div class="col-md-3 form-group">
+                    <label for="difficultySelect" class="form-label">Difficulty</label>
+                    <select name="difficulty" id="difficultySelect" class="form-control">
+                        <option value="">All difficulties</option>
+                        <option th:each="dif : ${difficulties}"
+                                th:value="${dif}"
+                                th:text="${dif}"
+                                th:selected="${difficulty != null && difficulty == dif}">
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-3 form-group">
+                    <label for="categorySelect" class="form-label">Category</label>
+                    <select name="categoryId" id="categorySelect" class="form-control">
+                        <option value="">All categories</option>
+                        <option th:each="cat : ${categories}"
+                                th:value="${cat.getId()}"
+                                th:text="${cat.getName()}"
+                                th:selected="${categoryId != null && categoryId == cat.getId()}">
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-md-3 form-group" sec:authorize="isAuthenticated()">
+                    <label for="publishedSelect" class="form-label">Status</label>
+                    <select name="published" id="publishedSelect" class="form-control">
+                        <option value="">All</option>
+                        <option value="true" th:selected="${published != null && published == true}">Published</option>
+                        <option value="false" th:selected="${published != null && published == false}">Unpublished</option>
+                    </select>
+                </div>
+
+                <div class="col-12 mb-1">
+                    <button class="btn btn-primary w-100" type="submit">Search</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="container mb-4">
+        <div class="row">
+            <div class="col-12" th:if="${page.getTotalElements() > 0}">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                        <tr>
+                            <th scope="col">Title</th>
+                            <th scope="col">Category</th>
+                            <th scope="col">Difficulty</th>
+                            <th scope="col">Author</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="quiz : ${page.getContent()}" class="quiz">
+                            <td th:text="${quiz.getTitle()}">[title]</td>
+                            <td th:text="${quiz.getCategory() != null} ? ${quiz.getCategory().getName()} : 'No category'">
+                                [category]
+                            </td>
+                            <td th:text="${quiz.getDifficulty()}">[difficulty]</td>
+                            <td th:text="${quiz.getAuthor() != null} ? ${quiz.getAuthor().getUsername()} : 'Unknown'">
+                                [author]
+                            </td>
+                            <td th:text="${quiz.isPublished()} ? 'PUBLISHED' : 'UNPUBLISHED'">[status]</td>
+
+                            <td class="text-right">
+                                <a th:if="${quiz.isPublished()}" sec:authorize="isAuthenticated()"
+                                   th:href="@{'/quizzes/{id}/take' (id=${quiz.getId()})}"
+                                   class="btn btn-sm btn-success take-quiz">
+                                    <i class="fa fa-play"></i> Take
+                                </a>
+
+                                <th:block sec:authorize="hasRole('ADMIN')">
+                                    <a th:href="@{'/quizzes/{id}/questions' (id=${quiz.getId()})}"
+                                       class="btn btn-sm btn-secondary">
+                                        <i class="fa fa-list"></i> Questions
+                                    </a>
+                                    <a th:href="@{'/quizzes/edit-form/{id}' (id=${quiz.getId()})}"
+                                       class="btn btn-sm btn-warning edit-quiz">
+                                        <i class="fa fa-edit"></i> Edit
+                                    </a>
+                                    <form class="d-inline" th:action="@{'/quizzes/delete/{id}' (id=${quiz.getId()})}"
+                                          th:method="POST">
+                                        <button type="submit" class="btn btn-sm btn-danger delete-quiz">
+                                            <i class="fa fa-trash"></i> Delete
+                                        </button>
+                                    </form>
+                                    <form class="d-inline" th:action="@{'/quizzes/toggle-status/{id}' (id=${quiz.getId()})}"
+                                          th:method="POST">
+                                        <button type="submit"
+                                                th:classappend="${quiz.isPublished()} ? 'btn-secondary' : 'btn-success'"
+                                                class="btn btn-sm">
+                                            <span th:text="${quiz.isPublished()} ? 'Unpublish' : 'Publish'"></span>
+                                        </button>
+                                    </form>
+                                </th:block>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <div th:include="fragments/paging :: pageSection(${page})"></div>
+                </div>
+            </div>
+            <div class="col mb-3" sec:authorize="hasRole('ADMIN')">
+                <div class="row">
+                    <div class="col-sm-12 col-md-12">
+                        <a href="/quizzes/add-form" class="btn btn-block btn-dark add-quiz-btn">
+                            Add new quiz
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+
+<footer th:replace="fragments/footer"></footer>
+
+</body>
+</html>
